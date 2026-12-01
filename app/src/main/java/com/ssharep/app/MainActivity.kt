@@ -2,12 +2,16 @@ package com.ssharep.app
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import android.net.Uri
+import android.database.Cursor
+import android.provider.OpenableColumns
 
 class MainActivity : Activity() {
 
@@ -16,6 +20,13 @@ class MainActivity : Activity() {
     private val blue = Color.rgb(35, 120, 255)
     private val white = Color.WHITE
     private val muted = Color.rgb(160, 170, 190)
+
+    private val selectedFiles = mutableListOf<Uri>()
+    private lateinit var historyInfo: TextView
+
+    companion object {
+        private const val PICK_FILES = 1001
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +46,6 @@ class MainActivity : Activity() {
         content.setPadding(20, 25, 20, 30)
         content.layoutDirection = View.LAYOUT_DIRECTION_RTL
 
-        // Header
         val header = TextView(this)
         header.text = "S.Share.P"
         header.textSize = 30f
@@ -52,7 +62,6 @@ class MainActivity : Activity() {
         subtitle.setPadding(0, 8, 0, 30)
         content.addView(subtitle)
 
-        // Main logo
         val logo = TextView(this)
         logo.text = "S"
         logo.textSize = 55f
@@ -60,59 +69,40 @@ class MainActivity : Activity() {
         logo.setTextColor(white)
         logo.gravity = Gravity.CENTER
         logo.background = shape(blue, 35)
+
         val logoParams = LinearLayout.LayoutParams(130, 130)
         logoParams.gravity = Gravity.CENTER
         logoParams.bottomMargin = 30
         content.addView(logo, logoParams)
 
-        // Send button
         content.addView(
-            createButton(
-                "➤   إرسال الملفات",
-                blue
-            ) {
-                showMessage("سيتم تفعيل إرسال الملفات قريباً")
+            createButton("➤   إرسال الملفات", blue) {
+                openPicker("*/*")
             }
         )
 
-        // Receive button
         content.addView(
-            createButton(
-                "⬇   استقبال الملفات",
-                Color.rgb(35, 45, 65)
-            ) {
-                showMessage("سيتم تفعيل استقبال الملفات قريباً")
+            createButton("⬇   استقبال الملفات", Color.rgb(35, 45, 65)) {
+                showMessage("ميزة استقبال الملفات ستكون في المرحلة التالية")
             }
         )
 
-        // Section title
-        val section = TextView(this)
-        section.text = "استكشف الملفات"
-        section.textSize = 21f
-        section.setTextColor(white)
-        section.typeface = Typeface.DEFAULT_BOLD
-        section.setPadding(0, 30, 0, 15)
+        val section = createTitle("استكشف الملفات")
         content.addView(section)
 
-        // Categories
-        addCategory(content, "📱", "التطبيقات APK")
-        addCategory(content, "🖼️", "الصور")
-        addCategory(content, "🎬", "الفيديوهات")
-        addCategory(content, "🎵", "الموسيقى")
-        addCategory(content, "📁", "المستندات")
-        addCategory(content, "📦", "جميع الملفات")
+        addCategory(content, "📱", "التطبيقات APK",
+            "application/vnd.android.package-archive")
 
-        // History
-        val history = TextView(this)
-        history.text = "سجل عمليات النقل"
-        history.textSize = 20f
-        history.setTextColor(white)
-        history.typeface = Typeface.DEFAULT_BOLD
-        history.setPadding(0, 30, 0, 15)
-        content.addView(history)
+        addCategory(content, "🖼️", "الصور", "image/*")
+        addCategory(content, "🎬", "الفيديوهات", "video/*")
+        addCategory(content, "🎵", "الموسيقى", "audio/*")
+        addCategory(content, "📁", "المستندات", "application/pdf")
+        addCategory(content, "📦", "جميع الملفات", "*/*")
 
-        val historyInfo = TextView(this)
-        historyInfo.text = "لا توجد عمليات نقل حتى الآن"
+        content.addView(createTitle("الملفات المحددة"))
+
+        historyInfo = TextView(this)
+        historyInfo.text = "لم يتم اختيار أي ملفات"
         historyInfo.textSize = 15f
         historyInfo.setTextColor(muted)
         historyInfo.gravity = Gravity.CENTER
@@ -120,7 +110,13 @@ class MainActivity : Activity() {
         historyInfo.background = shape(card, 18)
         content.addView(historyInfo)
 
-        // Footer
+        content.addView(
+            createButton("إلغاء التحديد", Color.rgb(65, 70, 85)) {
+                selectedFiles.clear()
+                updateSelectedFiles()
+            }
+        )
+
         val footer = TextView(this)
         footer.text = "S.Share.P  •  Premium"
         footer.textSize = 13f
@@ -130,14 +126,82 @@ class MainActivity : Activity() {
         content.addView(footer)
 
         scroll.addView(content)
+
         root.addView(
             scroll,
-            LinearLayout.LayoutParams(
-                -1, 0, 1f
-            )
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
         setContentView(root)
+    }
+
+    private fun openPicker(mimeType: String) {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            intent.addCategory(Intent.CATEGORY_OPENABLE)
+            intent.type = mimeType
+            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+
+            startActivityForResult(
+                Intent.createChooser(intent, "اختر الملفات"),
+                PICK_FILES
+            )
+        } catch (e: Exception) {
+            showMessage("تعذر فتح مدير الملفات")
+        }
+    }
+
+    @Deprecated("Deprecated Android callback")
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == PICK_FILES &&
+            resultCode == RESULT_OK &&
+            data != null
+        ) {
+            selectedFiles.clear()
+
+            val clipData = data.clipData
+
+            if (clipData != null) {
+                for (i in 0 until clipData.itemCount) {
+                    selectedFiles.add(clipData.getItemAt(i).uri)
+                }
+            } else {
+                data.data?.let {
+                    selectedFiles.add(it)
+                }
+            }
+
+            updateSelectedFiles()
+        }
+    }
+
+    private fun updateSelectedFiles() {
+        historyInfo.text =
+            if (selectedFiles.isEmpty()) {
+                "لم يتم اختيار أي ملفات"
+            } else {
+                "تم اختيار ${selectedFiles.size} ملف بنجاح"
+            }
+
+        if (selectedFiles.isNotEmpty()) {
+            showMessage("تم اختيار ${selectedFiles.size} ملف")
+        }
+    }
+
+    private fun createTitle(text: String): TextView {
+        val title = TextView(this)
+        title.text = text
+        title.textSize = 21f
+        title.setTextColor(white)
+        title.typeface = Typeface.DEFAULT_BOLD
+        title.setPadding(0, 30, 0, 15)
+        return title
     }
 
     private fun createButton(
@@ -145,7 +209,6 @@ class MainActivity : Activity() {
         color: Int,
         action: () -> Unit
     ): TextView {
-
         val button = TextView(this)
         button.text = title
         button.textSize = 19f
@@ -155,21 +218,20 @@ class MainActivity : Activity() {
         button.background = shape(color, 18)
         button.setPadding(15, 22, 15, 22)
 
-        val params = LinearLayout.LayoutParams(
-            -1, -2
-        )
+        val params = LinearLayout.LayoutParams(-1, -2)
         params.bottomMargin = 14
 
         button.setOnClickListener { action() }
-
         button.layoutParams = params
+
         return button
     }
 
     private fun addCategory(
         parent: LinearLayout,
         icon: String,
-        title: String
+        title: String,
+        mimeType: String
     ) {
         val item = TextView(this)
         item.text = "$icon     $title       ›"
@@ -179,13 +241,11 @@ class MainActivity : Activity() {
         item.background = shape(card, 16)
         item.setPadding(20, 22, 20, 22)
 
-        val params = LinearLayout.LayoutParams(
-            -1, -2
-        )
+        val params = LinearLayout.LayoutParams(-1, -2)
         params.bottomMargin = 10
 
         item.setOnClickListener {
-            showMessage("سيتم تفعيل $title")
+            openPicker(mimeType)
         }
 
         parent.addView(item, params)
