@@ -1,157 +1,92 @@
-package com.ssharep.app
+package com.remover.apk
 
 import android.app.Activity
 import android.os.Bundle
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
-import android.widget.*
-import android.net.Uri
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.database.Cursor
 import android.provider.OpenableColumns
 
 class MainActivity : Activity() {
 
-    private val bg = Color.rgb(13, 17, 26)
-    private val card = Color.rgb(25, 32, 45)
-    private val blue = Color.rgb(35, 120, 255)
-    private val white = Color.WHITE
-    private val muted = Color.rgb(160, 170, 190)
-
-    private val selectedFiles = mutableListOf<Uri>()
-    private lateinit var historyInfo: TextView
+    private lateinit var result: TextView
 
     companion object {
-        private const val PICK_FILES = 1001
+        private const val REQUEST_APK = 100
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(30, 30, 30, 30)
 
-        val root = LinearLayout(this)
-        root.orientation = LinearLayout.VERTICAL
-        root.setBackgroundColor(bg)
-        root.layoutDirection = View.LAYOUT_DIRECTION_RTL
+            // إصلاح اتجاه اللغة العربية
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
 
-        val scroll = ScrollView(this)
-
-        val content = LinearLayout(this)
-        content.orientation = LinearLayout.VERTICAL
-        content.setPadding(20, 25, 20, 30)
-        content.layoutDirection = View.LAYOUT_DIRECTION_RTL
-
-        val header = TextView(this)
-        header.text = "S.Share.P"
-        header.textSize = 30f
-        header.setTextColor(white)
-        header.typeface = Typeface.DEFAULT_BOLD
-        header.gravity = Gravity.CENTER
-        content.addView(header)
-
-        val subtitle = TextView(this)
-        subtitle.text = "نقل الملفات بسرعة وسهولة"
-        subtitle.textSize = 15f
-        subtitle.setTextColor(muted)
-        subtitle.gravity = Gravity.CENTER
-        subtitle.setPadding(0, 8, 0, 30)
-        content.addView(subtitle)
-
-        val logo = TextView(this)
-        logo.text = "S"
-        logo.textSize = 55f
-        logo.typeface = Typeface.DEFAULT_BOLD
-        logo.setTextColor(white)
-        logo.gravity = Gravity.CENTER
-        logo.background = shape(blue, 35)
-
-        val logoParams = LinearLayout.LayoutParams(130, 130)
-        logoParams.gravity = Gravity.CENTER
-        logoParams.bottomMargin = 30
-        content.addView(logo, logoParams)
-
-        content.addView(
-            createButton("➤   إرسال الملفات", blue) {
-                openPicker("*/*")
-            }
-        )
-
-        content.addView(
-            createButton("⬇   استقبال الملفات", Color.rgb(35, 45, 65)) {
-                showMessage("ميزة استقبال الملفات ستكون في المرحلة التالية")
-            }
-        )
-
-        val section = createTitle("استكشف الملفات")
-        content.addView(section)
-
-        addCategory(content, "📱", "التطبيقات APK",
-            "application/vnd.android.package-archive")
-
-        addCategory(content, "🖼️", "الصور", "image/*")
-        addCategory(content, "🎬", "الفيديوهات", "video/*")
-        addCategory(content, "🎵", "الموسيقى", "audio/*")
-        addCategory(content, "📁", "المستندات", "application/pdf")
-        addCategory(content, "📦", "جميع الملفات", "*/*")
-
-        content.addView(createTitle("الملفات المحددة"))
-
-        historyInfo = TextView(this)
-        historyInfo.text = "لم يتم اختيار أي ملفات"
-        historyInfo.textSize = 15f
-        historyInfo.setTextColor(muted)
-        historyInfo.gravity = Gravity.CENTER
-        historyInfo.setPadding(10, 25, 10, 25)
-        historyInfo.background = shape(card, 18)
-        content.addView(historyInfo)
-
-        content.addView(
-            createButton("إلغاء التحديد", Color.rgb(65, 70, 85)) {
-                selectedFiles.clear()
-                updateSelectedFiles()
-            }
-        )
-
-        val footer = TextView(this)
-        footer.text = "S.Share.P  •  Premium"
-        footer.textSize = 13f
-        footer.setTextColor(muted)
-        footer.gravity = Gravity.CENTER
-        footer.setPadding(0, 35, 0, 10)
-        content.addView(footer)
-
-        scroll.addView(content)
-
-        root.addView(
-            scroll,
-            LinearLayout.LayoutParams(-1, 0, 1f)
-        )
-
-        setContentView(root)
-    }
-
-    private fun openPicker(mimeType: String) {
-        try {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-            intent.addCategory(Intent.CATEGORY_OPENABLE)
-            intent.type = mimeType
-            intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-
-            startActivityForResult(
-                Intent.createChooser(intent, "اختر الملفات"),
-                PICK_FILES
+            setBackgroundColor(
+                android.graphics.Color.rgb(18, 20, 27)
             )
-        } catch (e: Exception) {
-            showMessage("تعذر فتح مدير الملفات")
         }
+
+        val title = TextView(this).apply {
+            text = "أداة تحليل ملفات APK"
+            textSize = 27f
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(10, 20, 10, 20)
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "اختر ملف APK لفحص معلوماته"
+            textSize = 17f
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.LTGRAY)
+            setPadding(10, 15, 10, 30)
+        }
+
+        val select = Button(this).apply {
+            text = "اختيار ملف APK"
+            textSize = 18f
+            setOnClickListener {
+                selectApk()
+            }
+        }
+
+        result = TextView(this).apply {
+            text = "لم يتم اختيار أي ملف بعد"
+            textSize = 16f
+            gravity = Gravity.CENTER
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(15, 30, 15, 30)
+        }
+
+        layout.addView(title)
+        layout.addView(subtitle)
+        layout.addView(select)
+        layout.addView(result)
+
+        setContentView(layout)
     }
 
-    @Deprecated("Deprecated Android callback")
+    private fun selectApk() {
+
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/vnd.android.package-archive"
+        }
+
+        startActivityForResult(intent, REQUEST_APK)
+    }
+
+    @Deprecated("Deprecated in Android API")
     override fun onActivityResult(
         requestCode: Int,
         resultCode: Int,
@@ -159,113 +94,90 @@ class MainActivity : Activity() {
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
-        if (requestCode == PICK_FILES &&
-            resultCode == RESULT_OK &&
-            data != null
+        if (requestCode == REQUEST_APK &&
+            resultCode == Activity.RESULT_OK
         ) {
-            selectedFiles.clear()
 
-            val clipData = data.clipData
+            val uri: Uri = data?.data ?: return
 
-            if (clipData != null) {
-                for (i in 0 until clipData.itemCount) {
-                    selectedFiles.add(clipData.getItemAt(i).uri)
-                }
-            } else {
-                data.data?.let {
-                    selectedFiles.add(it)
+            val fileName = getFileName(uri)
+            val fileSize = getFileSize(uri)
+
+            result.text = """
+                تم اختيار الملف بنجاح
+
+                اسم الملف:
+                $fileName
+
+                حجم الملف:
+                $fileSize
+
+                مسار الملف:
+                $uri
+
+                يمكنك متابعة تحليل معلومات الملف.
+            """.trimIndent()
+        }
+    }
+
+    private fun getFileName(uri: Uri): String {
+
+        var name = "APK"
+
+        val cursor: Cursor? = contentResolver.query(
+            uri,
+            null,
+            null,
+            null,
+            null
+        )
+
+        cursor?.use {
+            if (it.moveToFirst()) {
+                val index = it.getColumnIndex(
+                    OpenableColumns.DISPLAY_NAME
+                )
+
+                if (index >= 0) {
+                    name = it.getString(index) ?: "APK"
                 }
             }
-
-            updateSelectedFiles()
         }
+
+        return name
     }
 
-    private fun updateSelectedFiles() {
-        historyInfo.text =
-            if (selectedFiles.isEmpty()) {
-                "لم يتم اختيار أي ملفات"
-            } else {
-                "تم اختيار ${selectedFiles.size} ملف بنجاح"
+    private fun getFileSize(uri: Uri): String {
+
+        var size = 0L
+
+        val cursor = contentResolver.query(
+            uri,
+            null,
+            null,
+            null,
+            null
+        )
+
+        cursor?.use {
+            if (it.moveToFirst()) {
+                val index = it.getColumnIndex(
+                    OpenableColumns.SIZE
+                )
+
+                if (index >= 0 && !it.isNull(index)) {
+                    size = it.getLong(index)
+                }
             }
-
-        if (selectedFiles.isNotEmpty()) {
-            showMessage("تم اختيار ${selectedFiles.size} ملف")
-        }
-    }
-
-    private fun createTitle(text: String): TextView {
-        val title = TextView(this)
-        title.text = text
-        title.textSize = 21f
-        title.setTextColor(white)
-        title.typeface = Typeface.DEFAULT_BOLD
-        title.setPadding(0, 30, 0, 15)
-        return title
-    }
-
-    private fun createButton(
-        title: String,
-        color: Int,
-        action: () -> Unit
-    ): TextView {
-        val button = TextView(this)
-        button.text = title
-        button.textSize = 19f
-        button.typeface = Typeface.DEFAULT_BOLD
-        button.setTextColor(white)
-        button.gravity = Gravity.CENTER
-        button.background = shape(color, 18)
-        button.setPadding(15, 22, 15, 22)
-
-        val params = LinearLayout.LayoutParams(-1, -2)
-        params.bottomMargin = 14
-
-        button.setOnClickListener { action() }
-        button.layoutParams = params
-
-        return button
-    }
-
-    private fun addCategory(
-        parent: LinearLayout,
-        icon: String,
-        title: String,
-        mimeType: String
-    ) {
-        val item = TextView(this)
-        item.text = "$icon     $title       ›"
-        item.textSize = 17f
-        item.setTextColor(white)
-        item.gravity = Gravity.CENTER_VERTICAL
-        item.background = shape(card, 16)
-        item.setPadding(20, 22, 20, 22)
-
-        val params = LinearLayout.LayoutParams(-1, -2)
-        params.bottomMargin = 10
-
-        item.setOnClickListener {
-            openPicker(mimeType)
         }
 
-        parent.addView(item, params)
-    }
-
-    private fun shape(
-        color: Int,
-        radius: Int
-    ): GradientDrawable {
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = radius.toFloat()
+        if (size <= 0) {
+            return "غير معروف"
         }
-    }
 
-    private fun showMessage(message: String) {
-        Toast.makeText(
-            this,
-            message,
-            Toast.LENGTH_SHORT
-        ).show()
+        return String.format(
+            "%.2f MB",
+            size / (1024.0 * 1024.0)
+        )
     }
 }
